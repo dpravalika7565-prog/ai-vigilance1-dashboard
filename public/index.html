@@ -1,43 +1,901 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#000000" />
-    <meta
-      name="description"
-      content="Web site created using create-react-app"
-    />
-    <link rel="apple-touch-icon" href="%PUBLIC_URL%/logo192.png" />
-    <!--
-      manifest.json provides metadata used when your web app is installed on a
-      user's mobile device or desktop. See https://developers.google.com/web/fundamentals/web-app-manifest/
-    -->
-    <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
-    <!--
-      Notice the use of %PUBLIC_URL% in the tags above.
-      It will be replaced with the URL of the `public` folder during the build.
-      Only files inside the `public` folder can be referenced from the HTML.
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AIVigil — AI Vigilance Dashboard v2.4</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-      Unlike "/favicon.ico" or "favicon.ico", "%PUBLIC_URL%/favicon.ico" will
-      work correctly both with client-side routing and a non-root public URL.
-      Learn how to configure a non-root public URL by running `npm run build`.
-    -->
-    <title>React App</title>
-  </head>
-  <body>
-    <noscript>You need to enable JavaScript to run this app.</noscript>
-    <div id="root"></div>
-    <!--
-      This HTML file is a template.
-      If you open it directly in the browser, you will see an empty page.
+    :root {
+      --bg:     #0a0d12;
+      --bg2:    #0f1319;
+      --bg3:    #141b24;
+      --border: #1e2d40;
+      --border2:#243447;
+      --accent: #00d4ff;
+      --accent2:#00ff9d;
+      --warn:   #ffb300;
+      --danger: #ff3d5a;
+      --purple: #a855f7;
+      --text:   #c8d8e8;
+      --text2:  #6a8aaa;
+      --text3:  #3a5570;
+      --font:   'Rajdhani', sans-serif;
+      --mono:   'Share Tech Mono', monospace;
+    }
 
-      You can add webfonts, meta tags, or analytics to this file.
-      The build step will place the bundled scripts into the <body> tag.
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 14px;
+      overflow: hidden;
+    }
 
-      To begin the development, run `npm start` or `yarn start`.
-      To create a production bundle, use `npm run build` or `yarn build`.
-    -->
-  </body>
+    /* ── SCROLLBAR ── */
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: var(--bg2); }
+    ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+    /* ══════════════════════════════════════════
+       LAYOUT SHELL
+    ══════════════════════════════════════════ */
+    .shell {
+      display: grid;
+      grid-template-rows: 50px 1fr 32px;
+      height: 100vh;
+    }
+
+    /* ── TOPBAR ── */
+    .topbar {
+      background: var(--bg2);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      z-index: 100;
+    }
+    .topbar-left  { display: flex; align-items: center; gap: 20px; }
+    .topbar-right { display: flex; align-items: center; gap: 16px; }
+
+    .logo {
+      font-family: var(--mono);
+      font-size: 15px;
+      color: var(--accent);
+      letter-spacing: 3px;
+    }
+    .logo span { color: var(--accent2); }
+
+    .sys-status {
+      display: flex; align-items: center; gap: 7px;
+      font-family: var(--mono); font-size: 11px; color: var(--text2);
+    }
+    .pulse-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--accent2);
+      animation: pulseDot 2s ease-in-out infinite;
+    }
+    @keyframes pulseDot {
+      0%,100% { opacity:1; box-shadow: 0 0 0 0 rgba(0,255,157,.5); }
+      50%      { opacity:.7; box-shadow: 0 0 0 6px rgba(0,255,157,0); }
+    }
+
+    .live-clock {
+      font-family: var(--mono); font-size: 13px;
+      color: var(--accent); letter-spacing: 1px;
+    }
+
+    .threat-badge {
+      font-family: var(--mono); font-size: 11px;
+      padding: 3px 10px; border-radius: 4px; letter-spacing: 1px;
+      border: 1px solid var(--warn); color: var(--warn);
+      background: rgba(255,179,0,.07);
+      transition: all .3s;
+    }
+    .threat-badge.low      { border-color:var(--accent2); color:var(--accent2); background:rgba(0,255,157,.06); }
+    .threat-badge.critical { border-color:var(--danger);  color:var(--danger);  background:rgba(255,61,90,.08);
+                             animation: flashBadge .8s ease-in-out infinite; }
+    @keyframes flashBadge { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+    /* ── MAIN 3-COL ── */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 210px 1fr 270px;
+      overflow: hidden;
+    }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      background: var(--bg2);
+      border-right: 1px solid var(--border);
+      padding: 14px 10px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .sb-section { margin-top: 10px; }
+    .sb-label {
+      font-family: var(--mono); font-size: 10px;
+      color: var(--text3); letter-spacing: 2px;
+      text-transform: uppercase; margin-bottom: 6px; padding-left: 4px;
+    }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 10px; border-radius: 4px; cursor: pointer;
+      border: 1px solid transparent; font-size: 13px; color: var(--text2);
+      transition: all .18s;
+    }
+    .nav-item:hover  { background: var(--bg3); border-color: var(--border); color: var(--text); }
+    .nav-item.active { background: rgba(0,212,255,.07); border-color: rgba(0,212,255,.25); color: var(--accent); }
+    .nav-icon { width: 15px; height: 15px; flex-shrink: 0; }
+
+    .sb-metric {
+      background: var(--bg3); border: 1px solid var(--border);
+      border-radius: 4px; padding: 9px 12px; margin-bottom: 5px;
+    }
+    .sbm-label { font-size: 10px; color: var(--text3); font-family: var(--mono); letter-spacing: 1px; }
+    .sbm-val   { font-size: 22px; font-weight: 600; font-family: var(--mono); color: var(--accent); }
+    .sbm-val.ok   { color: var(--accent2); }
+    .sbm-val.warn { color: var(--warn); }
+    .sbm-sub   { font-size: 11px; color: var(--text2); margin-top: 1px; }
+
+    /* ── CENTER ── */
+    .center {
+      overflow-y: auto;
+      padding: 14px 16px;
+      background: var(--bg);
+    }
+
+    .sec-title {
+      font-family: var(--mono); font-size: 10px;
+      color: var(--text3); letter-spacing: 2px;
+      text-transform: uppercase;
+      display: flex; align-items: center; gap: 8px;
+      margin-bottom: 10px; margin-top: 14px;
+    }
+    .sec-title:first-child { margin-top: 0; }
+    .sec-title::after { content:''; flex:1; height:1px; background:var(--border); }
+
+    /* KPI ROW */
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .kpi {
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: 6px; padding: 12px 14px; position: relative; overflow: hidden;
+    }
+    .kpi::before {
+      content:''; position:absolute; inset:0;
+      background: linear-gradient(135deg,rgba(0,212,255,.025),transparent);
+      pointer-events:none;
+    }
+    .kpi-label { font-size: 10px; color: var(--text3); font-family: var(--mono); letter-spacing: 1px; margin-bottom: 3px; }
+    .kpi-val   { font-size: 26px; font-weight: 600; font-family: var(--mono); color: var(--accent); }
+    .kpi-val.ok   { color: var(--accent2); }
+    .kpi-val.warn { color: var(--warn); }
+    .kpi-delta { font-size: 11px; margin-top: 3px; }
+    .up  { color: var(--danger); }
+    .dn  { color: var(--accent2); }
+    .kpi-bar      { height: 2px; background: var(--border); border-radius: 1px; margin-top: 8px; }
+    .kpi-bar-fill { height: 100%; border-radius: 1px; transition: width 1s ease; }
+
+    /* CHARTS */
+    .chart-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .chart-card {
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: 6px; padding: 13px;
+    }
+    .chart-card.full { grid-column: 1 / -1; }
+    .chart-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 11px; color: var(--text2); font-family: var(--mono);
+      margin-bottom: 10px;
+    }
+    .chart-badge {
+      font-size: 9px; padding: 2px 7px; border-radius: 3px;
+      background: rgba(0,212,255,.1); color: var(--accent);
+      border: 1px solid rgba(0,212,255,.2); letter-spacing: 1px;
+    }
+
+    /* HEATMAP */
+    .heatmap-card {
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: 6px; padding: 13px; margin-bottom: 14px;
+    }
+    .heatmap-grid {
+      display: grid;
+      grid-template-columns: repeat(25, 1fr);
+      gap: 2px; margin-top: 8px;
+    }
+    .hm-cell {
+      aspect-ratio: 1; border-radius: 2px;
+      background: var(--bg3); transition: background .4s ease;
+    }
+
+    /* ALERT FEED */
+    .alert-card {
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: 6px; padding: 13px;
+      max-height: 220px; overflow-y: auto;
+    }
+    .alert-row {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 7px 0; border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .alert-row:last-child { border: none; }
+    .sev-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      flex-shrink: 0; margin-top: 3px;
+    }
+    .s-crit { background: var(--danger); box-shadow: 0 0 6px var(--danger); }
+    .s-high { background: var(--warn); }
+    .s-med  { background: var(--purple); }
+    .s-low  { background: var(--accent2); }
+    .a-msg  { color: var(--text); line-height: 1.4; }
+    .a-src  { font-family: var(--mono); font-size: 10px; color: var(--text3); margin-top: 1px; }
+
+    /* ── RIGHT PANEL ── */
+    .right-panel {
+      background: var(--bg2); border-left: 1px solid var(--border);
+      overflow-y: auto; padding: 12px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .rp-card {
+      background: var(--bg3); border: 1px solid var(--border);
+      border-radius: 6px; padding: 11px 13px;
+    }
+    .rp-title {
+      font-family: var(--mono); font-size: 10px;
+      color: var(--text3); letter-spacing: 2px;
+      text-transform: uppercase; margin-bottom: 10px;
+    }
+
+    /* ANOMALY RING */
+    .ring-wrap { text-align: center; padding: 4px 0 6px; }
+    .ring-sub  { font-size: 10px; color: var(--text3); font-family: var(--mono); letter-spacing: 1px; }
+
+    /* MODEL HEALTH */
+    .model-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 12px;
+    }
+    .model-row:last-child { border: none; }
+    .model-name { font-family: var(--mono); font-size: 11px; color: var(--text2); }
+    .model-right { display: flex; align-items: center; gap: 7px; }
+    .hb-wrap { width: 55px; height: 3px; background: var(--border); border-radius: 2px; }
+    .hb-fill { height: 100%; border-radius: 2px; transition: width 1.2s ease; }
+    .hb-g  { background: var(--accent2); }
+    .hb-w  { background: var(--warn); }
+    .hb-r  { background: var(--danger); }
+    .hb-pct { font-family: var(--mono); font-size: 10px; min-width: 28px; text-align: right; }
+
+    /* VECTOR BARS */
+    .vec-row { margin-bottom: 8px; }
+    .vec-head {
+      display: flex; justify-content: space-between;
+      font-size: 11px; font-family: var(--mono); color: var(--text2);
+      margin-bottom: 3px;
+    }
+    .vec-bar-bg { height: 3px; background: var(--border); border-radius: 2px; }
+    .vec-bar-fill { height: 100%; border-radius: 2px; transition: width 1s ease; }
+
+    /* LOAD METERS */
+    .load-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .load-cell { text-align: center; }
+    .load-val  { font-family: var(--mono); font-size: 20px; font-weight: 600; }
+    .load-lbl  { font-size: 10px; color: var(--text3); margin-top: 1px; }
+    .load-bar-bg   { height: 3px; background: var(--border); border-radius: 2px; margin-top: 4px; }
+    .load-bar-fill { height: 100%; border-radius: 2px; transition: width .8s ease; }
+
+    /* SYSTEM LOG */
+    .syslog { max-height: 130px; overflow-y: auto; }
+    .log-line {
+      font-family: var(--mono); font-size: 10px;
+      color: var(--text2); line-height: 1.9;
+      border-bottom: 1px solid rgba(30,45,64,.4); padding-bottom: 1px;
+    }
+    .lt { color: var(--text3); }
+    .lok  { color: var(--accent2); }
+    .lwarn{ color: var(--warn); }
+    .lerr { color: var(--danger); }
+    .linf { color: var(--accent); }
+
+    /* ── STATUS BAR ── */
+    .statusbar {
+      background: var(--bg2); border-top: 1px solid var(--border);
+      display: flex; align-items: center; gap: 20px;
+      padding: 0 20px;
+      font-family: var(--mono); font-size: 10px; color: var(--text3);
+    }
+    .sb-item { display: flex; align-items: center; gap: 6px; }
+    .sb-dot  { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+    .sb-right { margin-left: auto; }
+  </style>
+</head>
+<body>
+
+<div class="shell">
+
+  <!-- ══ TOPBAR ══ -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="logo">AI<span>VIGIL</span>&nbsp;v2.4</div>
+      <div class="sys-status">
+        <div class="pulse-dot"></div>
+        ALL SYSTEMS NOMINAL
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="threat-badge low" id="threatBadge">THREAT: LOW</div>
+      <div class="live-clock" id="clock">--:--:--</div>
+    </div>
+  </header>
+
+  <!-- ══ MAIN 3-COLUMN ══ -->
+  <div class="main-grid">
+
+    <!-- ─ SIDEBAR ─ -->
+    <aside class="sidebar">
+      <div class="sb-label">Navigation</div>
+      <div class="nav-item active">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none">
+          <rect x="1" y="1" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.2"/>
+          <rect x="9" y="1" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.2"/>
+          <rect x="1" y="9" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.2"/>
+          <rect x="9" y="9" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.2"/>
+        </svg>
+        Overview
+      </div>
+      <div class="nav-item">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none">
+          <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.2"/>
+          <circle cx="8" cy="8" r="2" fill="currentColor"/>
+        </svg>
+        Threat Monitor
+      </div>
+      <div class="nav-item">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none">
+          <path d="M2 12L5 8L8 10L11 5L14 7" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" fill="none"/>
+        </svg>
+        Analytics
+      </div>
+      <div class="nav-item">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none">
+          <rect x="2" y="4" width="12" height="9" rx="1.5" stroke="currentColor" stroke-width="1.2"/>
+          <path d="M5 4V3a3 3 0 016 0v1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+        </svg>
+        AI Models
+      </div>
+      <div class="nav-item">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none">
+          <path d="M3 4h10M3 8h10M3 12h6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+        </svg>
+        Event Logs
+      </div>
+      <div class="nav-item">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none">
+          <circle cx="8" cy="6" r="3" stroke="currentColor" stroke-width="1.2"/>
+          <path d="M2 14c0-3.3 2.7-5 6-5s6 1.7 6 5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+        </svg>
+        Users
+      </div>
+      <div class="nav-item">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none">
+          <circle cx="8" cy="8" r="3" stroke="currentColor" stroke-width="1.2"/>
+          <path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.2 3.2l1.4 1.4M11.4 11.4l1.4 1.4M11.4 4.6l-1.4 1.4M4.6 11.4L3.2 12.8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+        </svg>
+        Settings
+      </div>
+
+      <div class="sb-section" style="margin-top:auto">
+        <div class="sb-label">Quick Stats</div>
+        <div class="sb-metric">
+          <div class="sbm-label">ACTIVE AGENTS</div>
+          <div class="sbm-val ok" id="sqAgents">247</div>
+          <div class="sbm-sub">↑ 12 from yesterday</div>
+        </div>
+        <div class="sb-metric">
+          <div class="sbm-label">BLOCKED / MIN</div>
+          <div class="sbm-val warn" id="sqBlocked">38</div>
+          <div class="sbm-sub">anomaly detection</div>
+        </div>
+        <div class="sb-metric">
+          <div class="sbm-label">UPTIME</div>
+          <div class="sbm-val ok">99.97%</div>
+          <div class="sbm-sub">30-day average</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ─ CENTER ─ -->
+    <main class="center">
+
+      <div class="sec-title">Key Performance Indicators</div>
+      <div class="kpi-row">
+        <div class="kpi">
+          <div class="kpi-label">TOTAL REQUESTS</div>
+          <div class="kpi-val" id="kpiReq">1.24M</div>
+          <div class="kpi-delta"><span class="dn">▲ 3.2%</span> vs last hour</div>
+          <div class="kpi-bar"><div class="kpi-bar-fill" style="width:72%;background:var(--accent)"></div></div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">ANOMALIES DETECTED</div>
+          <div class="kpi-val warn" id="kpiAnom">142</div>
+          <div class="kpi-delta"><span class="up">▲ 18.4%</span> active spike</div>
+          <div class="kpi-bar"><div class="kpi-bar-fill" style="width:28%;background:var(--warn)"></div></div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">THREATS BLOCKED</div>
+          <div class="kpi-val ok" id="kpiBlock">891</div>
+          <div class="kpi-delta"><span class="dn">↑ active</span> mitigation</div>
+          <div class="kpi-bar"><div class="kpi-bar-fill" style="width:89%;background:var(--accent2)"></div></div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">AVG LATENCY</div>
+          <div class="kpi-val" id="kpiLat">34ms</div>
+          <div class="kpi-delta"><span class="dn">▼ 8ms</span> improved</div>
+          <div class="kpi-bar"><div class="kpi-bar-fill" style="width:34%;background:var(--accent)"></div></div>
+        </div>
+      </div>
+
+      <div class="sec-title">Real-Time Metrics</div>
+      <div class="chart-grid">
+        <div class="chart-card">
+          <div class="chart-head">REQUEST VOLUME <span class="chart-badge">LIVE</span></div>
+          <div style="position:relative;height:105px"><canvas id="reqChart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-head">THREAT SCORE TREND <span class="chart-badge">24H</span></div>
+          <div style="position:relative;height:105px"><canvas id="threatChart"></canvas></div>
+        </div>
+        <div class="chart-card full">
+          <div class="chart-head">ANOMALY DISTRIBUTION BY TYPE <span class="chart-badge">THIS WEEK</span></div>
+          <div style="position:relative;height:115px"><canvas id="anomalyChart"></canvas></div>
+        </div>
+      </div>
+
+      <div class="sec-title">Network Activity Heatmap — Last 24h</div>
+      <div class="heatmap-card">
+        <div class="chart-head">ENDPOINT TRAFFIC DENSITY
+          <span class="chart-badge" id="hmCount">0 EVENTS</span>
+        </div>
+        <div class="heatmap-grid" id="heatmap"></div>
+      </div>
+
+      <div class="sec-title">Live Alert Feed</div>
+      <div class="alert-card" id="alertFeed"></div>
+
+    </main>
+
+    <!-- ─ RIGHT PANEL ─ -->
+    <aside class="right-panel">
+
+      <!-- Anomaly Ring -->
+      <div class="rp-card">
+        <div class="rp-title">Anomaly Risk Score</div>
+        <div class="ring-wrap">
+          <svg width="86" height="86" viewBox="0 0 86 86">
+            <circle cx="43" cy="43" r="36" fill="none" stroke="#1e2d40" stroke-width="7"/>
+            <circle id="riskRing" cx="43" cy="43" r="36" fill="none"
+              stroke="#ffb300" stroke-width="7"
+              stroke-dasharray="226.2" stroke-dashoffset="170"
+              stroke-linecap="round" transform="rotate(-90 43 43)"/>
+            <text id="riskNum" x="43" y="48" text-anchor="middle"
+              font-family="'Share Tech Mono'" font-size="17" fill="#ffb300">24</text>
+          </svg>
+          <div class="ring-sub">CURRENT RISK — UPDATED 30s</div>
+        </div>
+      </div>
+
+      <!-- Model Health -->
+      <div class="rp-card">
+        <div class="rp-title">AI Model Health</div>
+        <div id="modelHealth"></div>
+      </div>
+
+      <!-- Threat Vectors -->
+      <div class="rp-card">
+        <div class="rp-title">Top Threat Vectors</div>
+        <div id="threatVectors"></div>
+      </div>
+
+      <!-- Load Meters -->
+      <div class="rp-card">
+        <div class="rp-title">Inference Load</div>
+        <div class="load-grid">
+          <div class="load-cell">
+            <div class="load-val" id="cpuVal" style="color:var(--accent)">62%</div>
+            <div class="load-lbl">CPU</div>
+            <div class="load-bar-bg"><div id="cpuBar" class="load-bar-fill" style="width:62%;background:var(--accent)"></div></div>
+          </div>
+          <div class="load-cell">
+            <div class="load-val" id="gpuVal" style="color:var(--purple)">78%</div>
+            <div class="load-lbl">GPU</div>
+            <div class="load-bar-bg"><div id="gpuBar" class="load-bar-fill" style="width:78%;background:var(--purple)"></div></div>
+          </div>
+          <div class="load-cell">
+            <div class="load-val" id="memVal" style="color:var(--accent2)">44%</div>
+            <div class="load-lbl">MEM</div>
+            <div class="load-bar-bg"><div id="memBar" class="load-bar-fill" style="width:44%;background:var(--accent2)"></div></div>
+          </div>
+          <div class="load-cell">
+            <div class="load-val" id="netVal" style="color:var(--warn)">29%</div>
+            <div class="load-lbl">NET</div>
+            <div class="load-bar-bg"><div id="netBar" class="load-bar-fill" style="width:29%;background:var(--warn)"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- System Log -->
+      <div class="rp-card">
+        <div class="rp-title">System Log</div>
+        <div class="syslog" id="syslog"></div>
+      </div>
+
+    </aside>
+  </div>
+
+  <!-- ══ STATUS BAR ══ -->
+  <footer class="statusbar">
+    <div class="sb-item"><div class="sb-dot" style="background:var(--accent2)"></div>DETECTION ENGINE: ACTIVE</div>
+    <div class="sb-item"><div class="sb-dot" style="background:var(--accent)"></div>API GATEWAY: CONNECTED</div>
+    <div class="sb-item"><div class="sb-dot" style="background:var(--accent2)"></div>LOG PIPELINE: STREAMING</div>
+    <div class="sb-item"><div class="sb-dot" style="background:var(--warn)"></div>MISTRAL-7B: DEGRADED</div>
+    <div class="sb-item sb-right">AIVIGIL © 2025 — DASHBOARD v2.4.1</div>
+  </footer>
+
+</div><!-- /shell -->
+
+<!-- ══ CHART.JS ══ -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+
+<script>
+/* ─────────────────────────────────────────────
+   UTILITIES
+───────────────────────────────────────────── */
+const $ = id => document.getElementById(id);
+const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+/* ─────────────────────────────────────────────
+   LIVE CLOCK
+───────────────────────────────────────────── */
+function tick() {
+  $('clock').textContent = new Date().toTimeString().slice(0, 8);
+}
+tick();
+setInterval(tick, 1000);
+
+/* ─────────────────────────────────────────────
+   HEATMAP
+───────────────────────────────────────────── */
+const CELL_COUNT = 250;
+const hmCells = [];
+const palette = ['#141b24','#1a2e48','#1a4a6e','#0e6a9e','#00a0cc','#00d4ff','#ff8c00','#ff3d5a'];
+let hmEvents = 0;
+
+(function buildHeatmap() {
+  const grid = $('heatmap');
+  for (let i = 0; i < CELL_COUNT; i++) {
+    const c = document.createElement('div');
+    c.className = 'hm-cell';
+    grid.appendChild(c);
+    hmCells.push(c);
+  }
+})();
+
+function updateHeatmap() {
+  // Heat up some random cells
+  const hot = rand(2, 10);
+  for (let k = 0; k < hot; k++) {
+    const idx = rand(0, CELL_COUNT - 1);
+    const lvl = rand(1, palette.length - 1);
+    hmCells[idx].style.background = palette[lvl];
+    if (lvl >= 6) hmEvents++;
+  }
+  // Cool down some cells
+  for (let i = 0; i < CELL_COUNT; i++) {
+    if (Math.random() < 0.04) {
+      const cur = palette.indexOf(hmCells[i].style.background);
+      hmCells[i].style.background = cur > 0 ? palette[cur - 1] : palette[0];
+    }
+  }
+  $('hmCount').textContent = hmEvents + ' EVENTS';
+}
+setInterval(updateHeatmap, 500);
+
+/* ─────────────────────────────────────────────
+   ALERT FEED
+───────────────────────────────────────────── */
+const ALERTS = [
+  { s:'crit', msg:'Prompt injection attempt detected in agent-7',         src:'AGENT-7 / NLP-GUARD' },
+  { s:'high', msg:'Unusual token usage spike: gpt-4o exceeded quota',     src:'RATE-LIMITER' },
+  { s:'med',  msg:'Jailbreak pattern matched in user session 0x4f2a',     src:'CONTENT-FILTER' },
+  { s:'low',  msg:'New API key registered from unrecognized IP 182.31.x', src:'AUTH-SERVICE' },
+  { s:'high', msg:'Model hallucination score above threshold: 0.87',      src:'EVAL-PIPELINE' },
+  { s:'crit', msg:'Data exfiltration pattern blocked in response stream', src:'DLP-MODULE' },
+  { s:'med',  msg:'Adversarial input detected — token smuggling attempt', src:'INPUT-VALIDATOR' },
+  { s:'low',  msg:'Rate limit reached for user group enterprise-beta',    src:'QUOTA-MANAGER' },
+  { s:'high', msg:'Unexpected function call to external tool: web_search',src:'TOOL-AUDITOR' },
+  { s:'med',  msg:'PII detected in user prompt — auto-redacted',          src:'PII-SCANNER' },
+  { s:'crit', msg:'Recursive self-referencing loop in agent chain',        src:'AGENT-SUPERVISOR' },
+  { s:'high', msg:'Embedding poisoning attempt flagged by guard model',   src:'VECTOR-GUARD' },
+];
+let alertIdx = 0;
+
+function addAlert() {
+  const a = ALERTS[alertIdx++ % ALERTS.length];
+  const ts = new Date().toTimeString().slice(0, 8);
+  const el = document.createElement('div');
+  el.className = 'alert-row';
+  el.innerHTML = `
+    <div class="sev-dot s-${a.s}"></div>
+    <div>
+      <div class="a-msg">${a.msg}</div>
+      <div class="a-src">${a.src} &bull; ${ts}</div>
+    </div>`;
+  const feed = $('alertFeed');
+  feed.insertBefore(el, feed.firstChild);
+  if (feed.children.length > 14) feed.removeChild(feed.lastChild);
+
+  if (a.s === 'crit') {
+    $('threatBadge').className = 'threat-badge critical';
+    $('threatBadge').textContent = 'THREAT: CRITICAL';
+    setTimeout(() => {
+      $('threatBadge').className = 'threat-badge low';
+      $('threatBadge').textContent = 'THREAT: LOW';
+    }, 5000);
+  }
+}
+for (let i = 0; i < 7; i++) addAlert();
+setInterval(addAlert, 3800);
+
+/* ─────────────────────────────────────────────
+   AI MODEL HEALTH
+───────────────────────────────────────────── */
+const MODELS = [
+  { name:'GPT-4o',      pct:96, cls:'hb-g' },
+  { name:'Claude-3.5',  pct:99, cls:'hb-g' },
+  { name:'Gemini-Pro',  pct:78, cls:'hb-w' },
+  { name:'Llama-3.1',   pct:91, cls:'hb-g' },
+  { name:'Mistral-7B',  pct:41, cls:'hb-r' },
+  { name:'Falcon-40B',  pct:85, cls:'hb-g' },
+];
+const mhContainer = $('modelHealth');
+MODELS.forEach(m => {
+  const color = m.cls==='hb-g' ? 'var(--accent2)' : m.cls==='hb-w' ? 'var(--warn)' : 'var(--danger)';
+  mhContainer.innerHTML += `
+    <div class="model-row">
+      <span class="model-name">${m.name}</span>
+      <div class="model-right">
+        <div class="hb-wrap"><div class="hb-fill ${m.cls}" style="width:${m.pct}%"></div></div>
+        <span class="hb-pct" style="color:${color}">${m.pct}%</span>
+      </div>
+    </div>`;
+});
+
+/* ─────────────────────────────────────────────
+   THREAT VECTORS
+───────────────────────────────────────────── */
+const VECTORS = [
+  { name:'Prompt Injection', pct:38, color:'#ff3d5a' },
+  { name:'Token Smuggling',  pct:24, color:'#ffb300' },
+  { name:'Jailbreaking',     pct:18, color:'#a855f7' },
+  { name:'Data Leakage',     pct:12, color:'#00d4ff' },
+  { name:'Rate Abuse',       pct: 8, color:'#00ff9d' },
+];
+const tvContainer = $('threatVectors');
+VECTORS.forEach(v => {
+  tvContainer.innerHTML += `
+    <div class="vec-row">
+      <div class="vec-head">
+        <span>${v.name}</span>
+        <span style="color:${v.color}">${v.pct}%</span>
+      </div>
+      <div class="vec-bar-bg">
+        <div class="vec-bar-fill" style="width:${v.pct}%;background:${v.color}"></div>
+      </div>
+    </div>`;
+});
+
+/* ─────────────────────────────────────────────
+   SYSTEM LOG
+───────────────────────────────────────────── */
+const LOG_MSGS = [
+  { t:'ok',   m:'[INIT] Detection engine started successfully' },
+  { t:'inf',  m:'[API]  Gateway endpoint bound at :8443' },
+  { t:'ok',   m:'[DB]   Vector store connected — 4.2M embeddings' },
+  { t:'warn', m:'[SCHED] Mistral-7B health degraded — 41%' },
+  { t:'inf',  m:'[CACHE] Embedding cache hit ratio 94.2%' },
+  { t:'err',  m:'[DLP]  PII token block triggered in session 3f9a' },
+  { t:'ok',   m:'[EVAL] Hallucination gate passed' },
+  { t:'inf',  m:'[LOG]  Stream pipeline flushed 512 KB' },
+  { t:'warn', m:'[RATE] Token quota 80% consumed — enterprise-beta' },
+  { t:'ok',   m:'[TLS]  Certificate valid — 89 days remaining' },
+  { t:'inf',  m:'[SYNC] Config sync completed — 3 nodes' },
+  { t:'err',  m:'[TOOL] Unexpected external call blocked — web_search' },
+];
+const syslog = $('syslog');
+LOG_MSGS.forEach(l => appendLog(l));
+
+function appendLog(l) {
+  const cls = { ok:'lok', inf:'linf', warn:'lwarn', err:'lerr' }[l.t] || 'linf';
+  const ts  = new Date().toTimeString().slice(0, 8);
+  const el  = document.createElement('div');
+  el.className = 'log-line';
+  el.innerHTML = `<span class="lt">${ts} </span><span class="${cls}">${l.m}</span>`;
+  syslog.insertBefore(el, syslog.firstChild);
+  if (syslog.children.length > 22) syslog.removeChild(syslog.lastChild);
+}
+setInterval(() => appendLog(LOG_MSGS[rand(0, LOG_MSGS.length - 1)]), 2600);
+
+/* ─────────────────────────────────────────────
+   CHARTS
+───────────────────────────────────────────── */
+const gridColor  = 'rgba(30,45,64,.7)';
+const tickColor  = '#3a5570';
+const gridOpts   = { color: gridColor };
+const tickOpts   = { color: tickColor, font: { size: 9 } };
+
+const makeLabels = n => Array.from({ length: n }, (_, i) => i + 's');
+
+let reqData    = Array.from({ length: 22 }, () => rand(350, 900));
+let threatData = Array.from({ length: 22 }, () => rand(5,  60));
+
+const reqChart = new Chart($('reqChart'), {
+  type: 'line',
+  data: {
+    labels: makeLabels(22),
+    datasets: [{
+      data: reqData,
+      borderColor: '#00d4ff',
+      backgroundColor: 'rgba(0,212,255,.06)',
+      tension: .45, pointRadius: 0, borderWidth: 1.5, fill: true
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    animation: { duration: 280 },
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { display: false },
+      y: { grid: gridOpts, ticks: tickOpts, border: { display: false } }
+    }
+  }
+});
+
+const threatChart = new Chart($('threatChart'), {
+  type: 'line',
+  data: {
+    labels: makeLabels(22),
+    datasets: [{
+      data: threatData,
+      borderColor: '#ffb300',
+      backgroundColor: 'rgba(255,179,0,.05)',
+      tension: .45, pointRadius: 0, borderWidth: 1.5, fill: true
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    animation: { duration: 280 },
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { display: false },
+      y: { grid: gridOpts, ticks: tickOpts, border: { display: false } }
+    }
+  }
+});
+
+new Chart($('anomalyChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+    datasets: [
+      { label:'Prompt Injection', data:[38,52,44,60,48,22,35], backgroundColor:'rgba(255,61,90,.75)',  borderRadius:2 },
+      { label:'Token Smuggling',  data:[24,30,28,35,20,15,18], backgroundColor:'rgba(255,179,0,.75)',  borderRadius:2 },
+      { label:'Jailbreak',        data:[15,20,18,25,12, 8,10], backgroundColor:'rgba(168,85,247,.75)', borderRadius:2 },
+      { label:'Data Leakage',     data:[ 8,12,10,15, 9, 4, 6], backgroundColor:'rgba(0,212,255,.75)',  borderRadius:2 },
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        labels: { color:'#6a8aaa', font:{ size:10 }, boxWidth:10, padding:12 }
+      }
+    },
+    scales: {
+      x: { stacked:true, grid:{ color:'rgba(30,45,64,.4)' }, ticks:{ color:tickColor, font:{size:10} }, border:{display:false} },
+      y: { stacked:true, grid:gridOpts, ticks:tickOpts, border:{display:false} }
+    }
+  }
+});
+
+/* ─────────────────────────────────────────────
+   LIVE UPDATE LOOP  (every 2s)
+   ─── Replace fetch() calls below with your
+       real API to connect live data ────────
+───────────────────────────────────────────── */
+async function fetchMetrics() {
+  /* ── OPTION A: Simulated data (default) ── */
+  return {
+    total_requests : (rand(1000000, 1500000) / 1e6).toFixed(2) + 'M',
+    anomalies      : rand(100, 200),
+    threats_blocked: rand(800, 1000),
+    latency_ms     : rand(25, 55),
+    cpu_pct        : rand(45, 85),
+    gpu_pct        : rand(60, 90),
+    mem_pct        : rand(35, 65),
+    net_pct        : rand(10, 50),
+    risk_score     : rand(10, 75),
+    blocked_min    : rand(20, 55),
+    active_agents  : rand(220, 270),
+  };
+
+  /* ── OPTION B: Real backend API ──────────
+     Uncomment the block below and comment
+     out OPTION A to use real data.
+
+  const res  = await fetch('http://localhost:8000/api/metrics');
+  const data = await res.json();
+  return data;
+  ─────────────────────────────────────── */
+}
+
+setInterval(async () => {
+  const d = await fetchMetrics();
+
+  // KPI Cards
+  $('kpiReq').textContent   = d.total_requests;
+  $('kpiAnom').textContent  = d.anomalies;
+  $('kpiBlock').textContent = d.threats_blocked;
+  $('kpiLat').textContent   = d.latency_ms + 'ms';
+
+  // Sidebar
+  $('sqBlocked').textContent = d.blocked_min;
+  $('sqAgents').textContent  = d.active_agents;
+
+  // Load Meters
+  function setLoad(valId, barId, val) {
+    $(valId).textContent    = val + '%';
+    $(barId).style.width    = val + '%';
+  }
+  setLoad('cpuVal','cpuBar', d.cpu_pct);
+  setLoad('gpuVal','gpuBar', d.gpu_pct);
+  setLoad('memVal','memBar', d.mem_pct);
+  setLoad('netVal','netBar', d.net_pct);
+
+  // Anomaly Risk Ring
+  const circ   = 2 * Math.PI * 36;
+  const offset = circ - (d.risk_score / 100) * circ;
+  const ring   = $('riskRing');
+  ring.setAttribute('stroke-dasharray',  circ.toFixed(1));
+  ring.setAttribute('stroke-dashoffset', offset.toFixed(1));
+  ring.setAttribute('stroke', d.risk_score > 60 ? '#ff3d5a' : d.risk_score > 35 ? '#ffb300' : '#00ff9d');
+  $('riskNum').textContent = d.risk_score;
+  $('riskNum').setAttribute('fill', d.risk_score > 60 ? '#ff3d5a' : d.risk_score > 35 ? '#ffb300' : '#00ff9d');
+
+  // Charts
+  reqData.push(rand(350, 900));    reqData.shift();
+  threatData.push(rand(5, 70));    threatData.shift();
+  reqChart.update('none');
+  threatChart.update('none');
+
+}, 2000);
+</script>
+</body>
 </html>
